@@ -87,13 +87,19 @@ rl.question("Paste the full redirect URL here: ", (redirectUrl) => {
         process.exit(1);
       }
 
-      console.log("\n✅ SUCCESS! Run these Wrangler commands to store your secrets:\n");
-      console.log(`wrangler secret put WHOOP_REFRESH_TOKEN`);
-      console.log(`  → value: ${json.refresh_token}\n`);
-      console.log(`wrangler secret put WHOOP_CLIENT_ID`);
-      console.log(`  → value: ${CLIENT_ID}\n`);
-      console.log(`wrangler secret put WHOOP_CLIENT_SECRET`);
-      console.log(`  → value: ${CLIENT_SECRET}\n`);
+      if (!json.refresh_token) {
+        console.error("WHOOP returned no refresh token. Make sure the app has the 'offline' scope enabled.");
+        process.exit(1);
+      }
+
+      // Piping with printf avoids stray whitespace or prompt text ending up in the secret.
+      console.log("\n✅ SUCCESS! From the worker/ directory, run:\n");
+      console.log(`printf '%s' '${json.refresh_token}' | npx wrangler secret put WHOOP_REFRESH_TOKEN`);
+      console.log(`printf '%s' '${CLIENT_ID}' | npx wrangler secret put WHOOP_CLIENT_ID`);
+      console.log(`printf '%s' '${CLIENT_SECRET}' | npx wrangler secret put WHOOP_CLIENT_SECRET`);
+      console.log("\nThen clear the old cached tokens so the Worker uses the new one:\n");
+      console.log("npx wrangler kv key delete refresh_token --binding WHOOP_KV --remote");
+      console.log("npx wrangler kv key delete access_token --binding WHOOP_KV --remote\n");
     });
   });
 
