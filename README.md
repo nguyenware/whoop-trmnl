@@ -2,23 +2,23 @@
 
 Displays your daily WHOOP recovery score, sleep metrics, and strain data on a TRMNL e-ink display.
 
+![Dashboard preview](docs/preview.png)
+
 ```
-┌─────────────────────────────────────────────┐
-│ ⟳ WHOOP                              scored │
-│─────────────────────────────────────────────│
-│  ╭──────╮   HRV          Resting HR         │
-│  │  78% │   82 ms        52 bpm             │
-│  │Recov.│   SpO₂         Skin Temp          │
-│  ╰──────╯   98.2%        36.1°C             │
-│─────────────────────────────────────────────│
-│  😴 SLEEP              ⚡ STRAIN            │
-│  Performance  84%      Day Strain   8.4     │
-│  Duration     7h 48m   Avg HR       68 bpm  │
-│  Deep         1h 06m   Calories     2,214   │
-│  REM          1h 52m   Kilojoules   9,264   │
-│  Efficiency   91%                           │
-│  Resp. Rate   14.8 rpm                      │
-└─────────────────────────────────────────────┘
+┌──────────────────────────────────────────────────────────────┐
+│   ╭────────╮   │ SLEEP              │ DAY STRAIN               │
+│  ╱          ╲  │ 7h 10m             │ 11.4 / 21                │
+│ │    78%     │ │ of 8h 09m needed   │ (MODERATE)               │
+│ │  RECOVERY  │ │ 11:04 PM → 6:48 AM │ ████████████░░░░░░░░     │
+│  ╲          ╱  │ ███▨▨▨▨∷∷∷∷∷∷∷∷□□  │ 0      10   14   18  21  │
+│   ╰────────╯   │ Performance   86%  │ Calories    2214 kcal    │
+│   (PRIMED)     │ Efficiency    93%  │ Avg HR        68 bpm     │
+│                │ Consistency   74%  │ Max HR       164 bpm     │
+├────────┬───────┴──┬──────────┬──────┴───┬──────────────────────┤
+│ 82 ms  │ 52 bpm   │ 14.8 rpm │ 96.4%    │ 92.7°F               │
+│ HRV    │ RESTING  │ RESP.    │ SpO₂     │ SKIN TEMP            │
+└────────┴──────────┴──────────┴──────────┴──────────────────────┘
+ WHOOP  [Wed, Sep 24 · Updated 7:15 AM]
 ```
 
 ---
@@ -114,8 +114,8 @@ You should see JSON like:
    ```
    https://whoop-trmnl.YOUR_SUBDOMAIN.workers.dev/?api_key=YOUR_KEY
    ```
-5. Click **Edit Markup** and paste the contents of `trmnl/markup.html`.
-6. Save and add the plugin to your playlist.
+5. Click **Edit Markup**, open the **Full** tab, and paste the contents of `trmnl/markup.html`.
+6. Save, click **Force Refresh**, and add the plugin to your playlist.
 
 ---
 
@@ -123,36 +123,43 @@ You should see JSON like:
 
 | Variable | Type | Description |
 |---|---|---|
-| `recovery_score` | integer | Recovery % (0–100) |
+| `recovery_score` | integer | Recovery % (0–100), latest *scored* recovery |
 | `recovery_color` | string | `green` / `yellow` / `red` |
+| `recovery_label` | string | `Primed` / `Maintaining` / `Recovering` |
+| `recovery_calibrating` | boolean | WHOOP is still calibrating (first weeks) |
 | `hrv_rmssd_milli` | integer | HRV in milliseconds |
 | `resting_heart_rate` | integer | RHR in bpm |
-| `spo2_percentage` | string | Blood oxygen % (4.0 only) |
-| `skin_temp_celsius` | string | Skin temp °C (4.0 only) |
+| `spo2_percentage` | string | Blood oxygen % (4.0+ only) |
+| `skin_temp_celsius` / `skin_temp_fahrenheit` | string | Skin temp (4.0+ only) |
 | `sleep_performance_pct` | integer | Sleep performance % |
-| `sleep_duration` | string | e.g. `"7h 48m"` |
-| `sleep_deep_duration` | string | Deep (SWS) sleep |
-| `sleep_rem_duration` | string | REM sleep |
 | `sleep_efficiency_pct` | integer | Sleep efficiency % |
+| `sleep_consistency_pct` | integer | Sleep consistency % |
+| `sleep_duration` | string | Time asleep (in bed minus awake), e.g. `"7h 10m"` |
+| `sleep_time_in_bed` | string | Total time in bed |
+| `sleep_needed` | string | WHOOP's sleep need for the night |
+| `sleep_deep_duration` / `sleep_rem_duration` / `sleep_light_duration` / `sleep_awake_duration` | string | Stage durations |
+| `sleep_deep_pct` / `sleep_rem_pct` / `sleep_light_pct` / `sleep_awake_pct` | integer | Stage share of time in bed |
+| `sleep_disturbances` | integer | Disturbance count |
+| `sleep_start` / `sleep_end` | string | Local bed/wake time, e.g. `"11:04 PM"` |
 | `respiratory_rate` | string | Breaths per minute |
 | `day_strain` | string | Strain score (0–21 scale) |
-| `avg_heart_rate` | integer | Avg HR over cycle |
-| `calories` | integer | kcal burned |
-| `kilojoules` | integer | kJ (WHOOP native) |
-| `score_state` | string | `SCORED` / `PENDING_SLEEP` |
-| `last_updated` | string | ISO timestamp |
+| `strain_pct` | integer | Strain as % of 21 (for bars) |
+| `strain_label` | string | `Light` / `Moderate` / `Strenuous` / `All Out` |
+| `avg_heart_rate` / `max_heart_rate` | integer | Heart rate over the current cycle |
+| `calories` / `kilojoules` | integer | Energy burned |
+| `score_state` | string | `SCORED` / `PENDING_SCORE` / `UNSCORABLE` |
+| `date_label` / `updated_local` | string | Wearer's local date and time of this fetch |
+| `last_updated` | string | ISO timestamp (UTC) |
+| `stale` | boolean | `true` when WHOOP failed and this is the last good payload |
+| `error` | string | Why the last WHOOP fetch failed (null when fine) |
 
 ---
 
 ## Customization Tips
 
-**Show only recovery (minimal layout):** Remove the `lower-grid` div from the markup.
+**Celsius skin temperature:** Change `{% assign temp_unit = "F" %}` at the top of the markup to `"C"`.
 
-**Imperial temperatures:** In the Worker, convert `skin_temp_celsius` before returning:
-```js
-skin_temp_fahrenheit: rec?.score?.skin_temp_celsius != null
-  ? ((rec.score.skin_temp_celsius * 9/5) + 32).toFixed(1) : null,
-```
+**Show only recovery (minimal layout):** Remove the two `wh-col` divs after the recovery ring.
 
 **Refresh rate:** In TRMNL plugin settings, set the refresh interval. 30–60 minutes is ideal since WHOOP data updates after sleep/workouts are processed, not in real time.
 
@@ -176,10 +183,16 @@ whoop-trmnl/
 
 ## Troubleshooting
 
+**The TRMNL screen says "WHOOP data unavailable":** The Worker couldn't reach WHOOP and has no cached data yet. The message under the title is the exact error. Most often it's `Token refresh failed (400) … invalid_grant`: see below.
+
+**Title bar says "Stale: WHOOP sync failed":** The screen shows the last good data. Open the polling URL in a browser to see the `error` field.
+
+**Token refresh fails (`invalid_grant`):** WHOOP rotates the refresh token on every refresh, and the Worker keeps the live one in KV. If it gets lost (the device was offline for a long time, or two refreshes raced), re-run `get_token.js` and `wrangler secret put WHOOP_REFRESH_TOKEN`. The Worker falls back to the secret automatically when the KV token is rejected; you don't need to clear KV.
+
 **Worker returns 401:** Check that `WORKER_API_KEY` secret matches the `api_key` query param.
 
-**Token refresh fails:** The refresh token may have expired (WHOOP tokens expire if unused). Re-run `get_token.js`.
+**Nothing changes after editing markup:** Click **Force Refresh** on the plugin; TRMNL skips re-rendering when the data hasn't changed.
 
-**`score_state` shows `PENDING_SLEEP`:** Your WHOOP hasn't processed last night's sleep yet. The Worker returns whatever WHOOP has; the display will update once scoring completes.
+**`score_state` shows `PENDING_SCORE`:** WHOOP hasn't scored today's recovery yet. The dashboard keeps showing the previous scored recovery until it does.
 
-**SpO2 / skin temp are null:** These are WHOOP 4.0+ only features.
+**SpO2 / skin temp are empty:** These are WHOOP 4.0+ only features.
