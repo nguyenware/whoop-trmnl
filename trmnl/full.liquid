@@ -1,0 +1,158 @@
+<style>
+  .rd { width: 100%; height: 100%; display: flex; gap: 18px; padding: 4px 2px 0; font-family: "Inter", system-ui, sans-serif; color: #000; }
+  .rd * { box-sizing: border-box; }
+  .rd-left { width: 250px; display: flex; flex-direction: column; align-items: center; }
+  .rd-ring { position: relative; width: 210px; height: 210px; }
+  .rd-ring svg { width: 210px; height: 210px; transform: rotate(-90deg); }
+  .rd-ring .num { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .rd-ring .num b { font-size: 84px; line-height: 0.9; font-weight: 800; letter-spacing: -3px; }
+  .rd-ring .num span { font-size: 16px; font-weight: 600; margin-top: 2px; }
+  .rd-ring .num span.cal { font-size: 13px; max-width: 150px; text-align: center; }
+  .rd-label { font-size: 30px; font-weight: 800; margin: 8px 0 4px; letter-spacing: -0.5px; text-align: center; }
+  .rd-why { list-style: none; margin: 0; padding: 0; width: 100%; }
+  .rd-why li { font-size: 16px; line-height: 1.3; padding: 3px 0; border-top: 1px solid #000; }
+  .rd-why li:first-child { border-top: 2px solid #000; }
+  .rd-right { flex: 1; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .rd-h { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.2px; margin-bottom: 4px; }
+  .rd-vitals { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  .rd-v { border: 2px solid #000; border-radius: 10px; padding: 5px 6px 6px; }
+  .rd-v .n { font-size: 12px; font-weight: 600; white-space: nowrap; }
+  .rd-v .x { font-size: 24px; font-weight: 800; line-height: 1.1; letter-spacing: -0.5px; }
+  .rd-v .x small { font-size: 12px; font-weight: 600; letter-spacing: 0; }
+  .rd-v .s { font-size: 11px; font-weight: 700; margin-top: 2px; }
+  .rd-v.off { border-style: dashed; }
+  .rd-v.bad { background: #000; color: #fff; }
+  .rd-sleep { display: flex; gap: 14px; align-items: flex-end; }
+  .rd-sleep .big { font-size: 40px; font-weight: 800; line-height: 1; letter-spacing: -1px; }
+  .rd-sleep .sub { font-size: 13px; font-weight: 600; margin-top: 3px; }
+  .rd-bar { flex: 1; }
+  .rd-stack { display: flex; height: 22px; border: 2px solid #000; border-radius: 6px; overflow: hidden; }
+  .rd-stack div { height: 100%; }
+  .st-deep { background: #000; }
+  .st-rem { background: repeating-linear-gradient(45deg, #000 0 3px, #fff 3px 6px); }
+  .st-core { background: repeating-linear-gradient(45deg, #000 0 1px, #fff 1px 6px); }
+  .st-awake { background: #fff; }
+  .rd-key { display: flex; gap: 8px; font-size: 11px; white-space: nowrap; font-weight: 600; margin-top: 4px; }
+  .rd-key i { display: inline-block; width: 11px; height: 11px; border: 1.5px solid #000; vertical-align: -1px; margin-right: 3px; }
+  .rd-meta { display: flex; gap: 16px; font-size: 13px; font-weight: 600; margin-top: 4px; }
+  .rd-meta b { font-weight: 800; }
+  .rd-bottom { display: flex; gap: 14px; flex: 1; min-height: 0; }
+  .rd-trend { flex: 1; display: flex; flex-direction: column; }
+  .rd-bars { flex: 1; display: flex; align-items: flex-end; gap: 5px; border-bottom: 2px solid #000; min-height: 50px; }
+  .rd-bars div { flex: 1; background: repeating-linear-gradient(0deg, #000 0 2px, #fff 2px 4px); border: 1.5px solid #000; border-bottom: 0; border-radius: 3px 3px 0 0; }
+  .rd-bars div.today { background: #000; }
+  .rd-days { display: flex; gap: 5px; font-size: 11px; font-weight: 700; }
+  .rd-days span { flex: 1; text-align: center; }
+  .rd-act { width: 160px; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; }
+  .rd-act .k { font-size: 12px; font-weight: 600; }
+  .rd-act .v { font-size: 22px; font-weight: 800; line-height: 1; }
+  .rd-muted { font-size: 12px; font-weight: 600; }
+</style>
+
+{% assign score = readiness_score %}
+{% assign circ = 565.5 %}
+{% if score %}{% assign dash = score | times: 56.55 %}{% else %}{% assign dash = 0 %}{% endif %}
+
+<div class="layout">
+  <div class="rd">
+    <div class="rd-left">
+      <div class="rd-ring">
+        <svg viewBox="0 0 210 210">
+          <circle cx="105" cy="105" r="90" fill="none" stroke="#000" stroke-width="2" />
+          {% if score and score > 0 %}<circle cx="105" cy="105" r="90" fill="none" stroke="#000" stroke-width="20" stroke-linecap="round"
+                  stroke-dasharray="{{ dash }} {{ circ }}" />{% endif %}
+        </svg>
+        <div class="num">
+          {% if score %}<b>{{ score }}</b><span>of 10</span>{% else %}<b>—</b><span class="cal">{{ readiness_factors_text }}</span>{% endif %}
+        </div>
+      </div>
+      <div class="rd-label">{{ readiness_label }}</div>
+      {% if score %}
+      <ul class="rd-why">
+        {% for w in readiness_factors limit: 3 %}<li>{{ w }}</li>{% endfor %}
+      </ul>
+      {% endif %}
+    </div>
+
+    <div class="rd-right">
+      <div>
+        <div class="rd-h">Overnight vitals</div>
+        <div class="rd-vitals">
+          {% for v in vitals %}
+            {% case forloop.index0 %}
+              {% when 0 %}{% capture val %}{{ hrv_sdnn_ms | default: "—" }}<small> ms</small>{% endcapture %}
+              {% when 1 %}{% capture val %}{{ resting_heart_rate | default: "—" }}<small> bpm</small>{% endcapture %}
+              {% when 2 %}{% capture val %}{{ respiratory_rate | default: "—" }}<small> /min</small>{% endcapture %}
+              {% when 3 %}{% capture val %}{{ spo2_percentage | default: "—" | round }}<small>%</small>{% endcapture %}
+              {% when 4 %}{% capture val %}{% if wrist_temp_dev_f %}{% if wrist_temp_dev_f >= 0 %}+{% endif %}{{ wrist_temp_dev_f }}{% else %}—{% endif %}<small>°F</small>{% endcapture %}
+            {% endcase %}
+            {% assign cls = "" %}
+            {% if v.status == "Slightly off" %}{% assign cls = "off" %}{% elsif v.status == "Notably off" %}{% assign cls = "bad" %}{% endif %}
+            <div class="rd-v {{ cls }}">
+              <div class="n">{{ v.name }}</div>
+              <div class="x">{{ val }}</div>
+              <div class="s">{% if v.status == "Favorable" %}★ {% endif %}{{ v.status }}</div>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div>
+        <div class="rd-h">Sleep</div>
+        <div class="rd-sleep">
+          <div>
+            <div class="big">{{ sleep_duration }}</div>
+            <div class="sub">{{ sleep_start }} – {{ sleep_end }}</div>
+          </div>
+          <div class="rd-bar">
+            <div class="rd-stack">
+              <div class="st-deep" style="width: {{ sleep_deep_pct }}%"></div>
+              <div class="st-rem" style="width: {{ sleep_rem_pct }}%"></div>
+              <div class="st-core" style="width: {{ sleep_light_pct }}%"></div>
+              <div class="st-awake" style="width: {{ sleep_awake_pct }}%"></div>
+            </div>
+            <div class="rd-key">
+              <span><i class="st-deep"></i>Deep {{ sleep_deep_duration }}</span>
+              <span><i class="st-rem"></i>REM {{ sleep_rem_duration }}</span>
+              <span><i class="st-core"></i>Core {{ sleep_light_duration }}</span>
+              <span><i class="st-awake"></i>Awake {{ sleep_awake_duration }}</span>
+            </div>
+          </div>
+        </div>
+        <div class="rd-meta">
+          {% if sleep_consistency_pct %}<span>Consistency <b>{{ sleep_consistency_pct }}%</b> (±{{ bedtime_spread_min }} min)</span>{% endif %}
+          {% if sleep_debt %}<span>7-night debt <b>{{ sleep_debt }}</b></span>{% endif %}
+          {% if bedtime_avg %}<span>Avg bed <b>{{ bedtime_avg }}</b></span>{% endif %}
+        </div>
+      </div>
+
+      <div class="rd-bottom">
+        <div class="rd-trend">
+          <div class="rd-h">HRV · 7 nights</div>
+          <div class="rd-bars">
+            {% for p in trend_hrv_pct %}<div class="{% if forloop.last %}today{% endif %}" style="height: {{ p }}%"></div>{% endfor %}
+          </div>
+          <div class="rd-days">{% for d in trend_labels %}<span>{{ d }}</span>{% endfor %}</div>
+        </div>
+        <div class="rd-trend">
+          <div class="rd-h">Sleep · 7 nights</div>
+          <div class="rd-bars">
+            {% for p in trend_sleep_pct %}<div class="{% if forloop.last %}today{% endif %}" style="height: {{ p }}%"></div>{% endfor %}
+          </div>
+          <div class="rd-days">{% for d in trend_labels %}<span>{{ d }}</span>{% endfor %}</div>
+        </div>
+        <div class="rd-act">
+          <div><div class="k">Steps today</div><div class="v">{{ steps_today | default: "—" }}</div>
+            {% if steps_avg7 %}<div class="rd-muted">7-day avg {{ steps_avg7 }}</div>{% endif %}</div>
+          <div><div class="k">Active cal</div><div class="v">{{ calories | default: "—" }}</div>
+            {% if calories_yesterday %}<div class="rd-muted">Yest {{ calories_yesterday }} · usual {{ calories_usual }}</div>{% endif %}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="title_bar">
+  <span class="title">Readiness</span>
+  <span class="instance">{{ date_label }}{% if updated_local %} · synced {{ updated_local }}{% endif %}{% if stale %} · stale{% endif %}</span>
+</div>

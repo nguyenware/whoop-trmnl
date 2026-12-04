@@ -1,0 +1,86 @@
+<style>
+  .rh { width: 100%; height: 100%; display: flex; gap: 16px; align-items: stretch; font-family: "Inter", system-ui, sans-serif; color: #000; }
+  .rh * { box-sizing: border-box; }
+  .rh-left { width: 175px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .rh-ring { position: relative; width: 140px; height: 140px; }
+  .rh-ring svg { width: 140px; height: 140px; transform: rotate(-90deg); }
+  .rh-ring .num { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .rh-ring .num b { font-size: 58px; line-height: 0.9; font-weight: 800; letter-spacing: -2px; }
+  .rh-ring .num span { font-size: 12px; font-weight: 600; }
+  .rh-ring .num span.cal { font-size: 11px; max-width: 100px; text-align: center; }
+  .rh-label { font-size: 22px; font-weight: 800; margin-top: 4px; text-align: center; white-space: nowrap; }
+  .rh-right { flex: 1; display: flex; flex-direction: column; justify-content: space-between; min-width: 0; padding: 2px 0; }
+  .rh-why { font-size: 14px; font-weight: 600; border-bottom: 2px solid #000; padding-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rh-vitals { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+  .rh-v { border: 2px solid #000; border-radius: 8px; padding: 3px 5px 4px; }
+  .rh-v .n { font-size: 11px; font-weight: 600; white-space: nowrap; }
+  .rh-v .x { font-size: 20px; font-weight: 800; line-height: 1.05; }
+  .rh-v .x small { font-size: 11px; font-weight: 600; }
+  .rh-v.off { border-style: dashed; }
+  .rh-v.bad { background: #000; color: #fff; }
+  .rh-sleep { display: flex; gap: 12px; align-items: center; }
+  .rh-sleep .big { font-size: 28px; font-weight: 800; line-height: 1; white-space: nowrap; }
+  .rh-sleep .sub { font-size: 11px; font-weight: 600; white-space: nowrap; }
+  .rh-stack { flex: 1; display: flex; height: 18px; border: 2px solid #000; border-radius: 5px; overflow: hidden; }
+  .rh-stack div { height: 100%; }
+  .rh .st-deep { background: #000; }
+  .rh .st-rem { background: repeating-linear-gradient(45deg, #000 0 3px, #fff 3px 6px); }
+  .rh .st-core { background: repeating-linear-gradient(45deg, #000 0 1px, #fff 1px 6px); }
+  .rh .st-awake { background: #fff; }
+  .rh-meta { display: flex; gap: 14px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+  .rh-meta b { font-weight: 800; }
+</style>
+
+{% assign score = readiness_score %}
+{% if score %}{% assign dash = score | times: 37.7 %}{% else %}{% assign dash = 0 %}{% endif %}
+
+<div class="layout">
+  <div class="rh">
+    <div class="rh-left">
+      <div class="rh-ring">
+        <svg viewBox="0 0 140 140">
+          <circle cx="70" cy="70" r="60" fill="none" stroke="#000" stroke-width="2" />
+          {% if score and score > 0 %}<circle cx="70" cy="70" r="60" fill="none" stroke="#000" stroke-width="14" stroke-linecap="round" stroke-dasharray="{{ dash }} 377" />{% endif %}
+        </svg>
+        <div class="num">{% if score %}<b>{{ score }}</b><span>of 10</span>{% else %}<b>—</b><span class="cal">{{ readiness_factors_text }}</span>{% endif %}</div>
+      </div>
+      <div class="rh-label">{{ readiness_label }}</div>
+    </div>
+    <div class="rh-right">
+      <div class="rh-why">{% if score %}{{ readiness_factors_text }}{% else %}Building your baseline{% endif %}</div>
+      <div class="rh-vitals">
+        {% for v in vitals %}
+          {% case forloop.index0 %}
+            {% when 0 %}{% capture val %}{{ hrv_sdnn_ms | default: "—" }}<small>ms</small>{% endcapture %}
+            {% when 1 %}{% capture val %}{{ resting_heart_rate | default: "—" }}<small>bpm</small>{% endcapture %}
+            {% when 2 %}{% capture val %}{{ respiratory_rate | default: "—" }}{% endcapture %}
+            {% when 3 %}{% capture val %}{{ spo2_percentage | default: "—" | round }}<small>%</small>{% endcapture %}
+            {% when 4 %}{% capture val %}{% if wrist_temp_dev_f %}{% if wrist_temp_dev_f >= 0 %}+{% endif %}{{ wrist_temp_dev_f }}{% else %}—{% endif %}<small>°F</small>{% endcapture %}
+          {% endcase %}
+          {% assign cls = "" %}{% if v.status == "Slightly off" %}{% assign cls = "off" %}{% elsif v.status == "Notably off" %}{% assign cls = "bad" %}{% endif %}
+          <div class="rh-v {{ cls }}"><div class="n">{{ v.name }}</div><div class="x">{{ val }}</div></div>
+        {% endfor %}
+      </div>
+      <div class="rh-sleep">
+        <div><div class="big">{{ sleep_duration }}</div><div class="sub">{{ sleep_start }} – {{ sleep_end }}</div></div>
+        <div class="rh-stack">
+          <div class="st-deep" style="width: {{ sleep_deep_pct }}%"></div>
+          <div class="st-rem" style="width: {{ sleep_rem_pct }}%"></div>
+          <div class="st-core" style="width: {{ sleep_light_pct }}%"></div>
+          <div class="st-awake" style="width: {{ sleep_awake_pct }}%"></div>
+        </div>
+      </div>
+      <div class="rh-meta">
+        {% if sleep_consistency_pct %}<span>Consistency <b>{{ sleep_consistency_pct }}%</b></span>{% endif %}
+        {% if sleep_debt %}<span>Debt <b>{{ sleep_debt }}</b></span>{% endif %}
+        <span>Steps <b>{{ steps_today | default: "—" }}</b></span>
+        <span>Cal <b>{{ calories | default: "—" }}</b></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="title_bar">
+  <span class="title">Readiness</span>
+  <span class="instance">{% if updated_local %}synced {{ updated_local }}{% endif %}{% if stale %} · stale{% endif %}</span>
+</div>

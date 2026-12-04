@@ -1,0 +1,48 @@
+<style>
+  .rq { width: 100%; height: 100%; display: flex; gap: 12px; align-items: center; font-family: "Inter", system-ui, sans-serif; color: #000; }
+  .rq * { box-sizing: border-box; }
+  .rq-left { display: flex; flex-direction: column; align-items: center; flex: none; }
+  .rq-ring { position: relative; width: 120px; height: 120px; }
+  .rq-ring svg { width: 120px; height: 120px; transform: rotate(-90deg); }
+  .rq-ring .num { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .rq-ring .num b { font-size: 50px; line-height: 0.9; font-weight: 800; letter-spacing: -2px; }
+  .rq-ring .num span { font-size: 11px; font-weight: 600; }
+  .rq-label { font-size: 18px; font-weight: 800; margin-top: 4px; white-space: nowrap; }
+  .rq-right { flex: 1; min-width: 0; }
+  .rq-row { display: flex; align-items: baseline; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid #000; }
+  .rq-row:first-child { border-top: 2px solid #000; }
+  .rq-row .n { font-size: 13px; font-weight: 600; }
+  .rq-row .x { font-size: 18px; font-weight: 800; }
+  .rq-row .x small { font-size: 11px; font-weight: 700; margin-left: 4px; }
+  .rq-row .x small.bad { background: #000; color: #fff; padding: 0 3px; border-radius: 3px; }
+  .rq-why { font-size: 11px; font-weight: 600; margin-top: 5px; line-height: 1.25; }
+</style>
+
+{% assign score = readiness_score %}
+{% if score %}{% assign dash = score | times: 32.0 %}{% else %}{% assign dash = 0 %}{% endif %}
+
+<div class="layout">
+  <div class="rq">
+    <div class="rq-left">
+      <div class="rq-ring">
+        <svg viewBox="0 0 120 120">
+          <circle cx="60" cy="60" r="51" fill="none" stroke="#000" stroke-width="2" />
+          {% if score and score > 0 %}<circle cx="60" cy="60" r="51" fill="none" stroke="#000" stroke-width="12" stroke-linecap="round" stroke-dasharray="{{ dash }} 320" />{% endif %}
+        </svg>
+        <div class="num">{% if score %}<b>{{ score }}</b><span>of 10</span>{% else %}<b>—</b>{% endif %}</div>
+      </div>
+      <div class="rq-label">{{ readiness_label }}</div>
+    </div>
+    <div class="rq-right">
+      <div class="rq-row"><span class="n">Sleep</span><span class="x">{{ sleep_duration }}</span></div>
+      <div class="rq-row"><span class="n">HRV</span><span class="x">{{ hrv_sdnn_ms | default: "—" }}<small class="{% if hrv_status == 'Notably off' %}bad{% endif %}">{% if hrv_status == "Typical" %}ms{% else %}{{ hrv_status }}{% endif %}</small></span></div>
+      <div class="rq-row"><span class="n">Resting HR</span><span class="x">{{ resting_heart_rate | default: "—" }}<small class="{% if rhr_status == 'Notably off' %}bad{% endif %}">{% if rhr_status == "Typical" %}bpm{% else %}{{ rhr_status }}{% endif %}</small></span></div>
+      <div class="rq-row"><span class="n">Steps</span><span class="x">{{ steps_today | default: "—" }}</span></div>
+      <div class="rq-why">{% if score %}{{ readiness_factors | first }}{% else %}{{ readiness_factors_text }}{% endif %}</div>
+    </div>
+  </div>
+</div>
+
+<div class="title_bar">
+  <span class="title">Readiness</span>
+</div>

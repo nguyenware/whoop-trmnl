@@ -1,21 +1,18 @@
 name = "whoop-trmnl"
 main = "index.js"
-compatibility_date = "2024-01-01"
+compatibility_date = "2024-09-23"
 
-# Optional: bind a KV namespace to cache access tokens between requests
-# This reduces token refresh calls. Create with:
-#   wrangler kv:namespace create "WHOOP_KV"
-# Then uncomment and fill in the id:
-
+# KV holds the rolling baseline, 14-night history and the last ingest payload.
 [[kv_namespaces]]
 binding = "WHOOP_KV"
 id = "8ecb3e2b11a14df8a3d4552880140e53"
 
 [vars]
-# Non-secret vars can go here. Secrets must use `wrangler secret put`.
+# Local time zone used for "today", the 11 AM vitals lock and clock times.
+# TZ = "America/Los_Angeles"
 
-# Secrets to configure (run these commands):
-#   wrangler secret put WHOOP_CLIENT_ID
-#   wrangler secret put WHOOP_CLIENT_SECRET
-#   wrangler secret put WHOOP_REFRESH_TOKEN
-#   wrangler secret put WORKER_API_KEY
+# Secrets (set with `wrangler secret put`):
+#   WORKER_API_KEY   shared key for TRMNL polling (?api_key=) and the Shortcut (X-API-Key header)
+#
+# Legacy WHOOP secrets (WHOOP_CLIENT_ID / WHOOP_CLIENT_SECRET / WHOOP_REFRESH_TOKEN) are no
+# longer read by the Worker and can be deleted.
