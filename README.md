@@ -1,7 +1,8 @@
 # Apple Watch Readiness → TRMNL
 
-An Apple Watch "readiness" dashboard for TRMNL e-ink displays. It started life as a WHOOP plugin
-(hence the repo and Worker name). It now runs entirely on Apple Health data.
+An Apple Watch "readiness" dashboard for TRMNL e-ink displays. It started life as a WHOOP plugin,
+which is why the Cloudflare Worker is still named `whoop-trmnl`. It now runs entirely on Apple Health
+data; the WHOOP API is no longer used.
 
 ![Layouts](docs/layouts.png)
 
@@ -24,6 +25,16 @@ Apple does not expose its Readiness score to other apps. The Worker computes an 
 same spirit: 0–10 with Apple's labels (Go for it 8–10, Ready 5–7, Pace yourself 2–4, Recover 0–1),
 from overnight vitals vs. your baseline, last night's sleep, and yesterday's/today's activity.
 It needs 7 nights of data before scoring.
+
+## Repo layout
+
+```
+worker/index.js        Cloudflare Worker (ingest, baseline, scoring, TRMNL payload)
+worker/wrangler.toml   Worker config (KV binding, optional TZ)
+trmnl/*.liquid         TRMNL markup: full, half_horizontal, half_vertical, quadrant
+shortcut/README.md     Step-by-step build guide for the "Readiness Sync" Shortcut
+docs/layouts.png       Preview of all four layouts
+```
 
 ## Setup
 
@@ -64,6 +75,12 @@ It needs 7 nights of data before scoring.
 
 Legacy WHOOP field names (`recovery_score` = readiness × 10, `day_strain` = today's calories vs a
 usual day, etc.) are still emitted so older markup keeps rendering.
+
+## Updating
+- **Worker:** edit `worker/index.js`, then `cd worker && wrangler deploy`. The baseline in KV survives
+  deploys; use `POST /reset?confirm=yes` and re-run the Shortcut with a 30-day look-back if a change
+  affects how past nights are computed.
+- **TRMNL:** paste the changed `.liquid` file into the matching markup tab of the private plugin.
 
 ## Notes
 - HRV from Apple Watch is SDNN, not RMSSD — values run lower than WHOOP's.
