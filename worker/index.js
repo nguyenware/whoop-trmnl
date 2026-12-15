@@ -337,8 +337,19 @@ function extras(st) {
 }
 function buildPayload(st, tz) {
   const now = localParts(tz);
-  const { sc, label, why, Z, ready } = score(st);
+  const { sc: rawSc, label: rawLabel, why: rawWhy, Z, ready } = score(st);
   const p = st.p, m = st.m, pd = st.pd ?? {};
+  // freshness: the day rolls forward at midnight even when no new sync arrived,
+  // so a missing sync must not look like "Learning" or produce a score from nothing
+  const last = st.updated ? localParts(tz, new Date(st.updated)) : null;
+  const fresh = !!last && last.date === now.date;
+  const daysSince = last ? Math.round((Date.parse(now.date) - Date.parse(last.date)) / 864e5) : null;
+  const waiting = !!last && !fresh && daysSince <= 1; // before this morning's sync
+  const syncNote = !last ? "Waiting for first sync" : fresh ? null : waiting ? "Waiting for today's sync" : `No data since ${fmtDate(last)}`;
+  const sc = fresh ? rawSc : null;
+  const label = fresh ? rawLabel : waiting ? "Waiting" : "No data";
+  const why = fresh ? rawWhy : [syncNote];
+  const missing = waiting ? "Waiting" : "No data";
   const color = sc == null ? "unknown" : sc >= 8 ? "green" : sc >= 5 ? "yellow" : "red";
   const tempC = p[4], tempDev = p[4] != null && m[4] != null ? p[4] - m[4] : null;
   const sleepH = p[5], need = m[5] != null ? Math.max(m[5], 7.5) : 7.5;
@@ -347,15 +358,20 @@ function buildPayload(st, tz) {
   const kcal = p[6], usual = m[6];
   const effort = kcal != null && usual > 0 ? kcal / usual : null;
   const vitals = ["HRV", "Resting HR", "Breathing", "Blood O₂", "Wrist temp"].map((name, i) => ({
-    name, status: vitalStatus(i, Z[i]),
+    // "Learning" only while there is no baseline; a missing value with a baseline is missing data
+    name, status: Z[i] == null && m[i] != null ? missing : vitalStatus(i, Z[i]),
   }));
   return {
     // ── new readiness fields
     readiness_score: sc,
     readiness_label: label,
     readiness_factors: why,
-    readiness_factors_text: ready ? why.join(" · ") : `Baseline night ${Math.min(st.n + 1, 7)} of 7`,
-    readiness_calibrating: !ready,
+    readiness_factors_text: !fresh ? syncNote : ready ? why.join(" · ") : `Baseline night ${Math.min(st.n + 1, 7)} of 7`,
+    readiness_calibrating: fresh && !ready,
+    data_fresh: fresh,
+    sync_note: syncNote,
+    days_since_sync: daysSince,
+    last_sync_label: last ? `${fmtDate(last)}, ${fmtClockHM(last.hour, last.minute)}` : null,
     baseline_nights: st.n,
     vitals,
     hrv_status: vitals[0].status, rhr_status: vitals[1].status, resp_status: vitals[2].status,
@@ -369,8 +385,8 @@ function buildPayload(st, tz) {
     ...extras(st),
     recovery_score: sc != null ? sc * 10 : null,
     recovery_color: color,
-    recovery_label: ready ? label : null,
-    recovery_calibrating: !ready,
+    recovery_label: ready || !fresh ? label : null,
+    recovery_calibrating: fresh && !ready,
     hrv_rmssd_milli: r0(p[0]), // NOTE: Apple reports SDNN, not RMSSD
     resting_heart_rate: r0(p[1]),
     spo2_percentage: p[3] != null ? p[3].toFixed(1) : null,
@@ -400,12 +416,12 @@ function buildPayload(st, tz) {
     kilojoules: kcal != null ? Math.round(kcal * 4.184) : null,
     // meta
     source: "apple_watch",
-    score_state: ready ? "SCORED" : "CALIBRATING",
+    score_state: !fresh ? "NO_DATA" : ready ? "SCORED" : "CALIBRATING",
     date_label: fmtDate(now),
-    updated_local: st.updated ? fmtClockHM(localParts(tz, new Date(st.updated)).hour, localParts(tz, new Date(st.updated)).minute) : null,
+    updated_local: last ? `${fresh ? "" : `${MONTHS[Number(last.date.slice(5, 7)) - 1]} ${Number(last.date.slice(8, 10))}, `}${fmtClockHM(last.hour, last.minute)}` : null,
     last_updated: st.updated,
     stale: st.updated ? Date.now() - Date.parse(st.updated) > 36 * 3600e3 : true,
-    error: st.updated ? null : "Waiting for first Health Auto Export sync",
+    error: st.updated ? null : "Waiting for first sync",
   };
 }
 
