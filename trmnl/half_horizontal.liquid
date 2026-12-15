@@ -47,7 +47,7 @@
       <div class="rh-label">{{ readiness_label }}</div>
     </div>
     <div class="rh-right">
-      <div class="rh-why">{% if score %}{{ readiness_factors_text }}{% else %}Building your baseline{% endif %}</div>
+      <div class="rh-why">{% if score %}{{ readiness_factors_text }}{% elsif readiness_calibrating %}Building your baseline{% else %}{{ sync_note }}{% endif %}</div>
       <div class="rh-vitals">
         {% for v in vitals %}
           {% case forloop.index0 %}
